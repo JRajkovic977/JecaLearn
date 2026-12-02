@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitski operatorji: AND, OR, NOT</title>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --text: #0f172a;
+      --muted: #475569;
+      --ok-bg: #dcfce7;
+      --ok-border: #16a34a;
+      --ok-text: #14532d;
+      --err-bg: #fee2e2;
+      --err-border: #dc2626;
+      --err-text: #7f1d1d;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      align-self: flex-start;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid var(--bg);
+      padding-bottom: 16px;
+    }
+
+    .title {
+      font-size: clamp(1.4rem, 2.8vw, 2rem);
+      font-weight: 800;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    .lang-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lang-btn {
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border: 2px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .lang-btn.active, .lang-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .question-box {
+      font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 6px 0;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      font-size: clamp(1.15rem, 2vw, 1.45rem);
+      font-weight: 600;
+      padding: 20px 24px;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .opt-btn.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .opt-btn.wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .input-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .text-input {
+      flex: 1 1 280px;
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      padding: 18px 20px;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      outline: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+    }
+
+    .action-btn {
+      font-size: 1.35rem;
+      font-weight: 800;
+      padding: 18px 30px;
+      border: none;
+      border-radius: 16px;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      display: none;
+      padding: 20px 24px;
+      border-radius: 16px;
+      font-size: 1.25rem;
+      line-height: 1.5;
+      border-left: 8px solid;
+    }
+
+    .feedback.ok {
+      display: block;
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .feedback.err {
+      display: block;
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .next-wrap {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .summary {
+      text-align: center;
+      padding: 24px 10px;
+    }
+
+    .summary h2 {
+      font-size: 2.2rem;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+
+    .summary p {
+      font-size: 1.5rem;
+      margin-bottom: 28px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h1 class="title" id="ui-title">Bitski operatorji: AND, OR, NOT</h1>
+      <div class="lang-bar">
+        <button class="lang-btn active" onclick="setLang('sl')" id="btn-sl">SL</button>
+        <button class="lang-btn" onclick="setLang('sr')" id="btn-sr">SR</button>
+        <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+      </div>
+    </div>
+
+    <div class="status-row" id="status-row">
+      <span id="ui-progress"></span>
+      <span id="ui-score"></span>
+    </div>
+
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div id="quiz-container">
+      <div class="question-box" id="question-text"></div>
+      <div id="answer-area"></div>
+      <div class="feedback" id="feedback-box"></div>
+      <div class="next-wrap">
+        <button class="action-btn" id="next-btn" style="display:none;" onclick="nextQuestion()"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // VSA VSEBINA NA ENEM MESTU (učitelj lahko tukaj preprosto ureja vprašanja)
+    // =========================================================================
+
+    const UI_TEXT = {
+      sl: {
+        title: "Bitski operatorji: AND, OR, NOT",
+        questionLabel: "Naloga",
+        scoreLabel: "Točke",
+        checkBtn: "Preveri",
+        nextBtn: "Naprej ➔",
+        finishBtn: "Prikaži rezultat",
+        restartBtn: "Ponovi vajo",
+        placeholder: "Vpiši bite (0 in 1)...",
+        correctPrefix: "✅ Pravilno! ",
+        wrongPrefix: "❌ Napačno. ",
+        doneTitle: "Odlično opravljeno!",
+        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} točk.`
+      },
+      sr: {
+        title: "Bitski operatori: AND, OR, NOT",
+        questionLabel: "Zadatak",
+        scoreLabel: "Poeni",
+        checkBtn: "Proveri",
+        nextBtn: "Dalje ➔",
+        finishBtn: "Prikaži rezultat",
+        restartBtn: "Ponovi vežbu",
+        placeholder: "Upiši bitove (0 i 1)...",
+        correctPrefix: "✅ Tačno! ",
+        wrongPrefix: "❌ Netačno. ",
+        doneTitle: "Odlično urađeno!",
+        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} poena.`
+      },
+      en: {
+        title: "Bitwise Operators: AND, OR, NOT",
+        questionLabel: "Task",
+        scoreLabel: "Score",
+        checkBtn: "Check",
+        nextBtn: "Next ➔",
+        finishBtn: "Show Result",
+        restartBtn: "Try Again",
+        placeholder: "Enter bits (0 and 1)...",
+        correctPrefix: "✅ Correct! ",
+        wrongPrefix: "❌ Incorrect. ",
+        doneTitle: "Great job!",
+        doneText: (s, t) => `Your score: ${s} out of ${t} points.`
+      }
+    };
+
+    const NALOGE = [
+      {
+        type: "quiz",
+        question: {
+          sl: "1. Kaj v simulaciji običajno predstavljata vrednosti 0 in 1?",
+          sr: "1. Šta u simulaciji obično predstavljaju vrednosti 0 i 1?",
+          en: "1. What do the values 0 and 1 usually represent in a simulation?"
+        },
+        options: {
+          sl: ["0 = vklopljeno (ON), 1 = izklopljeno (OFF)", "0 = izklopljeno (OFF), 1 = vklopljeno (ON)", "0 = napaka, 1 = konec programa"],
+          sr: ["0 = uključeno (ON), 1 = isključeno (OFF)", "0 = isključeno (OFF), 1 = uključeno (ON)", "0 = greška, 1 = kraj programa"],
+          en: ["0 = ON, 1 = OFF", "0 = OFF, 1 = ON", "0 = error, 1 = end of program"]
+        },
+        correctIndex: 1,
+        explanation: {
+          sl: "V binarnem sistemu in simulacijah 0 predstavlja izklopljeno stanje (OFF/false), 1 pa vklopljeno stanje (ON/true).",
+          sr: "U binarnom sistemu i simulacijama 0 predstavlja isključeno stanje (OFF/false), a 1 uključeno stanje (ON/true).",
+          en: "In binary and simulations, 0 represents the OFF (false) state and 1 represents the ON (true) state."
+        }
+      },
+      {
+        type: "quiz",
+        question: {
+          sl: "2. Kdaj bitski operator AND (&) vrne rezultat 1?",
+          sr: "2. Kada bitski operator AND (&) vraća rezultat 1?",
+          en: "2. When does the bitwise AND (&) operator return 1?"
+        },
+        options: {
+          sl: ["Samo takrat, ko sta oba vhodna bita 1", "Ko je vsaj eden od vhodnih bitov 1", "Samo takrat, ko sta oba vhodna bita 0"],
+          sr: ["Samo kada su oba ulazna bita 1", "Kada je bar jedan od ulaznih bitova 1", "Samo kada su oba ulazna bita 0"],
+          en: ["Only when both input bits are 1", "When at least one input bit is 1", "Only when both input bits are 0"]
+        },
+        correctIndex: 0,
+        explanation: {
+          sl: "Operator AND zahteva, da sta oba bita 1 (1 AND 1 = 1). V vseh drugih primerih vrne 0.",
+          sr: "Operator AND zahteva da oba bita budu 1 (1 AND 1 = 1). U svim ostalim slučajevima vraća 0.",
+          en: "The AND operator requires both bits to be 1 (1 AND 1 = 1). In all other cases it returns 0."
+        }
+      },
+      {
+        type: "input",
+        question: {
+          sl: "3. Kakšen je rezultat bitske operacije: 1 AND 0 ?",
+          sr: "3. Koji je rezultat bitske operacije: 1 AND 0 ?",
+          en: "3. What is the result of the bitwise operation: 1 AND 0 ?"
+        },
+        answer: "0",
+        explanation: {
+          sl: "Ker nista oba bita enaka 1, je rezultat operacije 1 AND 0 enak 0.",
+          sr: "Pošto nisu oba bita jednaka 1, rezultat operacije 1 AND 0 je 0.",
+          en: "Since both bits are not 1, the result of 1 AND 0 is 0."
+        }
+      },
+      {
+        type: "quiz",
+        question: {
+          sl: "4. Kdaj bitski operator OR (|) vrne rezultat 0?",
+          sr: "4. Kada bitski operator OR (|) vraća rezultat 0?",
+          en: "4. When does the bitwise OR (|) operator return 0?"
+        },
+        options: {
+          sl: ["Ko sta oba vhodna bita 1", "Samo takrat, ko sta oba vhodna bita 0", "Ko sta vhodna bita različna"],
+          sr: ["Kada su oba ulazna bita 1", "Samo kada su oba ulazna bita 0", "Kada su ulazni bitovi različiti"],
+          en: ["When both input bits are 1", "Only when both input bits are 0", "When the input bits are different"]
+        },
+        correctIndex: 1,
+        explanation: {
+          sl: "Operator OR vrne 1, če je vsaj en bit 1. Rezultat je 0 samo pri 0 OR 0.",
+          sr: "Operator OR vraća 1 ako je bar jedan bit 1. Rezultat je 0 samo za 0 OR 0.",
+          en: "The OR operator returns 1 if at least one bit is 1. It returns 0 only for 0 OR 0."
+        }
+      },
+      {
+        type: "input",
+        question: {
+          sl: "5. Kakšen je rezultat bitske operacije: 0 OR 1 ?",
+          sr: "5. Koji je rezultat bitske operacije: 0 OR 1 ?",
+          en: "5. What is the result of the bitwise operation: 0 OR 1 ?"
+        },
+        answer: "1",
+        explanation: {
+          sl: "Ker je vsaj en bit enak 1, je rezultat operacije 0 OR 1 enak 1.",
+          sr: "Pošto je bar jedan bit jednak 1, rezultat operacije 0 OR 1 je 1.",
+          en: "Since at least one bit is 1, the result of 0 OR 1 is 1."
+        }
+      },
+      {
+        type: "quiz",
+        question: {
+          sl: "6. Kaj naredi bitski operator NOT (~) z vhodnim bitom?",
+          sr: "6. Šta radi bitski operator NOT (~) sa ulaznim bitom?",
+          en: "6. What does the bitwise NOT (~) operator do to an input bit?"
+        },
+        options: {
+          sl: ["Vedno vrne 0", "Obrne njegovo vrednost (0 v 1 in 1 v 0)", "Podvoji njegovo vrednost"],
+          sr: ["Uvek vraća 0", "Obrće njegovu vrednost (0 u 1 i 1 u 0)", "Udvojava njegovu vrednost"],
+          en: ["Always returns 0", "Inverts its value (0 to 1, and 1 to 0)", "Doubles its value"]
+        },
+        correctIndex: 1,
+        explanation: {
+          sl: "Operator NOT deluje na enem bitu in ga vedno obrne v nasprotno vrednost.",
+          sr: "Operator NOT deluje na jednom bitu i uvek ga menja u suprotnu vrednost.",
+          en: "The NOT operator works on a single bit and always flips it to the opposite value."
+        }
+      },
+      {
+        type: "input",
+        question: {
+          sl: "7. Vhodni bit v simulatorju je 1. Kaj je rezultat operacije: NOT 1 ?",
+          sr: "7. Ulazni bit u simulatoru je 1. Koji je rezultat operacije: NOT 1 ?",
+          en: "7. The input bit in the simulator is 1. What is the result of: NOT 1 ?"
+        },
+        answer: "0",
+        explanation: {
+          sl: "Operator NOT obrne vrednost 1 v 0.",
+          sr: "Operator NOT menja vrednost 1 u 0.",
+          en: "The NOT operator flips 1 to 0."
+        }
+      },
+      {
+        type: "quiz",
+        question: {
+          sl: "8. Žarnica v simulatorju zasveti (1), če je vklopljeno stikalo A, stikalo B ali obe hkrati. Kateri operator opisuje to vezje?",
+          sr: "8. Sijalica u simulatoru svetli (1) ako je uključen prekidač A, prekidač B ili oba istovremeno. Koji operator opisuje ovo kolo?",
+          en: "8. A lamp in the simulator turns ON (1) if switch A, switch B, or both are ON. Which operator describes this circuit?"
+        },
+        options: {
+          sl: ["AND (&)", "OR (|)", "NOT (~)"],
+          sr: ["AND (&)", "OR (|)", "NOT (~)"],
+          en: ["AND (&)", "OR (|)", "NOT (~)"]
+        },
+        correctIndex: 1,
+        explanation: {
+          sl: "Ker za prižig žarnice zadostuje že eno vklopljeno stikalo (ali obe), gre za operator OR.",
+          sr: "Pošto je za paljenje sijalice dovoljan bar jedan uključen prekidač (ili oba), u pitanju je operator OR.",
+          en: "Because turning on at least one switch (or both) lights the lamp, this is the OR operator."
+        }
+      },
+      {
+        type: "input",
+        question: {
+          sl: "9. Izračunaj 4-bitni rezultat operacije: 1010 AND 1100",
+          sr: "9. Izračunaj 4-bitni rezultat operacije: 1010 AND 1100",
+          en: "9. Calculate the 4-bit result of: 1010 AND 1100"
+        },
+        answer: "1000",
+        explanation: {
+          sl: "Po stolpcih od leve proti desni: (1&1)=1, (0&1)=0, (1&0)=0, (0&0)=0 -> 1000.",
+          sr: "Po kolonama sleva nadesno: (1&1)=1, (0&1)=0, (1&0)=0, (0&0)=0 -> 1000.",
+          en: "Column by column from left to right: (1&1)=1, (0&1)=0, (1&0)=0, (0&0)=0 -> 1000."
+        }
+      },
+      {
+        type: "input",
+        question: {
+          sl: "10. Izračunaj 4-bitni rezultat operacije: 1001 OR 0101",
+          sr: "10. Izračunaj 4-bitni rezultat operacije: 1001 OR 0101",
+          en: "10. Calculate the 4-bit result of: 1001 OR 0101"
+        },
+        answer: "1101",
+        explanation: {
+          sl: "Po stolpcih od leve proti desni: (1|0)=1, (0|1)=1, (0|0)=0, (1|1)=1 -> 1101.",
+          sr: "Po kolonama sleva nadesno: (1|0)=1, (0|1)=1, (0|0)=0, (1|1)=1 -> 1101.",
+          en: "Column by column from left to right: (1|0)=1, (0|1)=1, (0|0)=0, (1|1)=1 -> 1101."
+        }
+      }
+    ];
+
+    // =========================================================================
+    // LOGIKA APLIKACIJE
+    // =========================================================================
+
+    let lang = "sl";
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function setLang(newLang) {
+      lang = newLang;
+      document.documentElement.lang = lang;
+      ["sl", "sr", "en"].forEach(l => {
+        document.getElementById("btn-" + l).classList.toggle("active", l === lang);
+      });
+      render();
+    }
+
+    function render() {
+      const t = UI_TEXT[lang];
+      document.getElementById("ui-title").textContent = t.title;
+
+      if (currentIndex >= NALOGE.length) {
+        renderSummary();
+        return;
+      }
+
+      document.getElementById("status-row").style.display = "flex";
+      document.getElementById("progress-wrap").style.display = "block";
+      document.getElementById("ui-progress").textContent = `${t.questionLabel} ${currentIndex + 1} / ${NALOGE.length}`;
+      document.getElementById("ui-score").textContent = `${t.scoreLabel}: ${score}`;
+      document.getElementById("progress-bar").style.width = `${(currentIndex / NALOGE.length) * 100}%`;
+
+      const item = NALOGE[currentIndex];
+      const qBox = document.getElementById("question-text");
+      const aArea = document.getElementById("answer-area");
+      const fBox = document.getElementById("feedback-box");
+      const nextBtn = document.getElementById("next-btn");
+
+      qBox.textContent = item.question[lang];
+      aArea.innerHTML = "";
+
+      if (!answered) {
+        fBox.className = "feedback";
+        fBox.textContent = "";
+        nextBtn.style.display = "none";
+      } else {
+        nextBtn.style.display = "inline-block";
+        nextBtn.textContent = currentIndex === NALOGE.length - 1 ? t.finishBtn : t.nextBtn;
+      }
+
+      if (item.type === "quiz") {
+        const optsDiv = document.createElement("div");
+        optsDiv.className = "options";
+        item.options[lang].forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "opt-btn";
+          btn.textContent = optText;
+          btn.disabled = answered;
+          btn.onclick = () => checkQuiz(idx, btn);
+          optsDiv.appendChild(btn);
+        });
+        aArea.appendChild(optsDiv);
+      } else if (item.type === "input") {
+        const wrap = document.createElement("div");
+        wrap.className = "input-area";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "text-input";
+        input.id = "user-input";
+        input.placeholder = t.placeholder;
+        input.disabled = answered;
+        input.addEventListener("keydown", e => {
+          if (e.key === "Enter" && !answered) checkInput();
+        });
+
+        const btn = document.createElement("button");
+        btn.className = "action-btn";
+        btn.textContent = t.checkBtn;
+        btn.disabled = answered;
+        btn.onclick = checkInput;
+
+        wrap.appendChild(input);
+        wrap.appendChild(btn);
+        aArea.appendChild(wrap);
+        if (!answered) setTimeout(() => input.focus(), 50);
+      }
+    }
+
+    function checkQuiz(selectedIdx, clickedBtn) {
+      if (answered) return;
+      answered = true;
+      const item = NALOGE[currentIndex];
+      const buttons = document.querySelectorAll(".opt-btn");
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.correctIndex) b.classList.add("correct");
+      });
+
+      const isCorrect = selectedIdx === item.correctIndex;
+      if (!isCorrect) clickedBtn.classList.add("wrong");
+      showFeedback(isCorrect);
+    }
+
+    function checkInput() {
+      if (answered) return;
+      const inputEl = document.getElementById("user-input");
+      const val = inputEl.value.replace(/\s+/g, "");
+      if (!val) return;
+
+      answered = true;
+      inputEl.disabled = true;
+      const item = NALOGE[currentIndex];
+      const isCorrect = val === item.answer;
+      showFeedback(isCorrect);
+    }
+
+    function showFeedback(isCorrect) {
+      const t = UI_TEXT[lang];
+      const item = NALOGE[currentIndex];
+      if (isCorrect) score++;
+
+      document.getElementById("ui-score").textContent = `${t.scoreLabel}: ${score}`;
+
+      const fBox = document.getElementById("feedback-box");
+      fBox.className = "feedback " + (isCorrect ? "ok" : "err");
+      fBox.textContent = (isCorrect ? t.correctPrefix : t.wrongPrefix) + item.explanation[lang];
+
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = currentIndex === NALOGE.length - 1 ? t.finishBtn : t.nextBtn;
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      answered = false;
+      render();
+    }
+
+    function renderSummary() {
+      const t = UI_TEXT[lang];
+      document.getElementById("status-row").style.display = "none";
+      document.getElementById("progress-wrap").style.display = "none";
+      const container = document.getElementById("quiz-container");
+      container.innerHTML = `
+        <div class="summary">
+          <h2>${t.doneTitle}</h2>
+          <p>${t.doneText(score, NALOGE.length)}</p>
+          <button class="action-btn" onclick="restart()">${t.restartBtn}</button>
+        </div>
+      `;
+    }
+
+    function restart() {
+      currentIndex = 0;
+      score = 0;
+      answered = false;
+      document.getElementById("quiz-container").innerHTML = `
+        <div class="question-box" id="question-text"></div>
+        <div id="answer-area"></div>
+        <div class="feedback" id="feedback-box"></div>
+        <div class="next-wrap">
+          <button class="action-btn" id="next-btn" style="display:none;" onclick="nextQuestion()"></button>
+        </div>
+      `;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
