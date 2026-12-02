@@ -19,6 +19,9 @@
       --err-border: #dc2626;
       --err-text: #7f1d1d;
       --border: #cbd5e1;
+      --wire-off: #94a3b8;
+      --wire-on: #16a34a;
+      --electron: #fef08a;
     }
 
     * { box-sizing: border-box; }
@@ -29,9 +32,11 @@
       background: var(--bg);
       color: var(--text);
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       min-height: 100vh;
       padding: 16px;
+      gap: 24px;
     }
 
     .app {
@@ -44,7 +49,6 @@
       display: flex;
       flex-direction: column;
       gap: 22px;
-      align-self: flex-start;
     }
 
     .topbar {
@@ -238,9 +242,144 @@
       font-size: 1.5rem;
       margin-bottom: 28px;
     }
+
+    /* =========================================
+       SIMULATOR LOGIČNIH VRAT
+       ========================================= */
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid var(--bg);
+      padding-bottom: 14px;
+    }
+
+    .sim-title {
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      font-weight: 800;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    .gate-selector {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .gate-btn {
+      font-size: 1.2rem;
+      font-weight: 800;
+      padding: 12px 22px;
+      border: 3px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .gate-btn.active, .gate-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .switch-btn {
+      font-size: 1.35rem;
+      font-weight: 800;
+      padding: 16px 28px;
+      border-radius: 16px;
+      border: 3px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      cursor: pointer;
+      min-width: 170px;
+      transition: 0.15s;
+    }
+
+    .switch-btn.on {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      box-shadow: 0 0 14px rgba(22, 163, 74, 0.3);
+    }
+
+    .sim-canvas-wrap {
+      background: #0f172a;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .sim-svg {
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      display: block;
+    }
+
+    .wire-base {
+      fill: none;
+      stroke: #475569;
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.2s;
+    }
+
+    .wire-base.active {
+      stroke: #16a34a;
+      filter: drop-shadow(0 0 6px #22c55e);
+    }
+
+    .electrons {
+      fill: none;
+      stroke: #fef08a;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 2 22;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .electrons.active {
+      opacity: 1;
+      animation: flowElectrons 0.7s linear infinite;
+    }
+
+    @keyframes flowElectrons {
+      from { stroke-dashoffset: 24; }
+      to   { stroke-dashoffset: 0; }
+    }
+
+    .sim-formula {
+      text-align: center;
+      font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
+
+  <!-- KVIZ IN VAJE -->
   <div class="app">
     <div class="topbar">
       <h1 class="title" id="ui-title">Bitski operatorji: AND, OR, NOT</h1>
@@ -270,6 +409,91 @@
     </div>
   </div>
 
+  <!-- INTERAKTIVNI SIMULATOR LOGIČNIH VRAT -->
+  <div class="app" id="sim-app">
+    <div class="sim-header">
+      <h2 class="sim-title" id="sim-title">⚡ Simulator logičnih vrat (tok elektronov)</h2>
+      <div class="gate-selector">
+        <button class="gate-btn active" id="gate-AND" onclick="setGate('AND')">AND (&amp;)</button>
+        <button class="gate-btn" id="gate-OR" onclick="setGate('OR')">OR (|)</button>
+        <button class="gate-btn" id="gate-NOT" onclick="setGate('NOT')">NOT (~)</button>
+      </div>
+    </div>
+
+    <div class="sim-controls">
+      <button class="switch-btn" id="sw-A" onclick="toggleInput('A')"></button>
+      <button class="switch-btn" id="sw-B" onclick="toggleInput('B')"></button>
+    </div>
+
+    <div class="sim-canvas-wrap">
+      <svg class="sim-svg" viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg">
+        <!-- ŽICA A -->
+        <path id="wireA-base" class="wire-base" d="M 90 80 L 270 80" />
+        <path id="wireA-el" class="electrons" d="M 90 80 L 270 80" />
+
+        <!-- ŽICA B -->
+        <path id="wireB-base" class="wire-base" d="M 90 180 L 270 180" />
+        <path id="wireB-el" class="electrons" d="M 90 180 L 270 180" />
+
+        <!-- ŽICA ZA NOT (sredinska) -->
+        <path id="wireN-base" class="wire-base" d="M 90 130 L 270 130" style="display:none;" />
+        <path id="wireN-el" class="electrons" d="M 90 130 L 270 130" style="display:none;" />
+
+        <!-- IZHODNA ŽICA -->
+        <path id="wireOut-base" class="wire-base" d="M 410 130 L 570 130" />
+        <path id="wireOut-el" class="electrons" d="M 410 130 L 570 130" />
+
+        <!-- VHODNI VOZLIŠČI -->
+        <g id="nodeA">
+          <circle cx="70" cy="80" r="28" fill="#1e293b" stroke="#94a3b8" stroke-width="4" id="circleA" />
+          <text x="70" y="88" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800" id="textA">0</text>
+          <text x="70" y="40" text-anchor="middle" fill="#cbd5e1" font-size="18" font-weight="700">A</text>
+        </g>
+
+        <g id="nodeB">
+          <circle cx="70" cy="180" r="28" fill="#1e293b" stroke="#94a3b8" stroke-width="4" id="circleB" />
+          <text x="70" y="188" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800" id="textB">0</text>
+          <text x="70" y="232" text-anchor="middle" fill="#cbd5e1" font-size="18" font-weight="700">B</text>
+        </g>
+
+        <g id="nodeN" style="display:none;">
+          <circle cx="70" cy="130" r="28" fill="#1e293b" stroke="#94a3b8" stroke-width="4" id="circleN" />
+          <text x="70" y="138" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800" id="textN">0</text>
+          <text x="70" y="90" text-anchor="middle" fill="#cbd5e1" font-size="18" font-weight="700">A</text>
+        </g>
+
+        <!-- SIMBOLI LOGIČNIH VRAT -->
+        <!-- AND -->
+        <g id="shape-AND">
+          <path d="M 270 55 L 340 55 A 75 75 0 0 1 340 205 L 270 205 Z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="5" />
+          <text x="330" y="138" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="800">AND</text>
+        </g>
+
+        <!-- OR -->
+        <g id="shape-OR" style="display:none;">
+          <path d="M 260 55 Q 300 130 260 205 L 330 205 Q 390 205 415 130 Q 390 55 330 55 Z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="5" />
+          <text x="338" y="138" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="800">OR</text>
+        </g>
+
+        <!-- NOT -->
+        <g id="shape-NOT" style="display:none;">
+          <polygon points="270,65 270,195 390,130" fill="#1e3a8a" stroke="#60a5fa" stroke-width="5" />
+          <circle cx="403" cy="130" r="12" fill="#1e3a8a" stroke="#60a5fa" stroke-width="5" />
+          <text x="315" y="138" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800">NOT</text>
+        </g>
+
+        <!-- ŽARNICA / IZHOD -->
+        <g id="bulb-group">
+          <circle cx="605" cy="130" r="42" fill="#1e293b" stroke="#64748b" stroke-width="5" id="bulb-circle" />
+          <text x="605" y="139" text-anchor="middle" fill="#ffffff" font-size="28" font-weight="800" id="bulb-text">0</text>
+          <text x="605" y="198" text-anchor="middle" fill="#cbd5e1" font-size="18" font-weight="700" id="bulb-label">OUT</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="sim-formula" id="sim-formula">0 AND 0 = 0</div>
+  </div>
+
   <script>
     // =========================================================================
     // VSA VSEBINA NA ENEM MESTU (učitelj lahko tukaj preprosto ureja vprašanja)
@@ -288,7 +512,10 @@
         correctPrefix: "✅ Pravilno! ",
         wrongPrefix: "❌ Napačno. ",
         doneTitle: "Odlično opravljeno!",
-        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} točk.`
+        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} točk.`,
+        simTitle: "⚡ Simulator logičnih vrat (tok elektronov)",
+        inputLabel: "Vhod",
+        outLabel: "IZHOD"
       },
       sr: {
         title: "Bitski operatori: AND, OR, NOT",
@@ -302,7 +529,10 @@
         correctPrefix: "✅ Tačno! ",
         wrongPrefix: "❌ Netačno. ",
         doneTitle: "Odlično urađeno!",
-        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} poena.`
+        doneText: (s, t) => `Tvoj rezultat: ${s} od ${t} poena.`,
+        simTitle: "⚡ Simulator logičkih kola (tok elektrona)",
+        inputLabel: "Ulaz",
+        outLabel: "IZLAZ"
       },
       en: {
         title: "Bitwise Operators: AND, OR, NOT",
@@ -316,7 +546,10 @@
         correctPrefix: "✅ Correct! ",
         wrongPrefix: "❌ Incorrect. ",
         doneTitle: "Great job!",
-        doneText: (s, t) => `Your score: ${s} out of ${t} points.`
+        doneText: (s, t) => `Your score: ${s} out of ${t} points.`,
+        simTitle: "⚡ Logic Gate Simulator (Electron Flow)",
+        inputLabel: "Input",
+        outLabel: "OUT"
       }
     };
 
@@ -489,7 +722,7 @@
     ];
 
     // =========================================================================
-    // LOGIKA APLIKACIJE
+    // LOGIKA KVIZA
     // =========================================================================
 
     let lang = "sl";
@@ -504,6 +737,7 @@
         document.getElementById("btn-" + l).classList.toggle("active", l === lang);
       });
       render();
+      renderSimulator();
     }
 
     function render() {
@@ -574,7 +808,6 @@
         wrap.appendChild(input);
         wrap.appendChild(btn);
         aArea.appendChild(wrap);
-        if (!answered) setTimeout(() => input.focus(), 50);
       }
     }
 
@@ -657,7 +890,110 @@
       render();
     }
 
+    // =========================================================================
+    // LOGIKA SIMULATORJA LOGIČNIH VRAT
+    // =========================================================================
+
+    let simGate = "AND";
+    let inA = 0;
+    let inB = 0;
+
+    function setGate(gate) {
+      simGate = gate;
+      ["AND", "OR", "NOT"].forEach(g => {
+        document.getElementById("gate-" + g).classList.toggle("active", g === gate);
+        document.getElementById("shape-" + g).style.display = (g === gate) ? "block" : "none";
+      });
+      renderSimulator();
+    }
+
+    function toggleInput(which) {
+      if (which === "A") inA = inA ? 0 : 1;
+      if (which === "B") inB = inB ? 0 : 1;
+      renderSimulator();
+    }
+
+    function renderSimulator() {
+      const t = UI_TEXT[lang];
+      document.getElementById("sim-title").textContent = t.simTitle;
+      document.getElementById("bulb-label").textContent = t.outLabel;
+
+      const isNot = simGate === "NOT";
+
+      // Gumbi za vhode
+      const swA = document.getElementById("sw-A");
+      const swB = document.getElementById("sw-B");
+      swA.textContent = `${t.inputLabel} A: ${inA}`;
+      swA.classList.toggle("on", inA === 1);
+
+      swB.style.display = isNot ? "none" : "inline-block";
+      swB.textContent = `${t.inputLabel} B: ${inB}`;
+      swB.classList.toggle("on", inB === 1);
+
+      // Prikaz žic glede na tip vrat (1 vhod za NOT, 2 vhoda za AND/OR)
+      ["wireA-base", "wireA-el", "wireB-base", "wireB-el", "nodeA", "nodeB"].forEach(id => {
+        document.getElementById(id).style.display = isNot ? "none" : "block";
+      });
+      ["wireN-base", "wireN-el", "nodeN"].forEach(id => {
+        document.getElementById(id).style.display = isNot ? "block" : "none";
+      });
+
+      // Izračun izhoda
+      let out = 0;
+      if (simGate === "AND") out = (inA & inB);
+      else if (simGate === "OR") out = (inA | inB);
+      else if (simGate === "NOT") out = inA ? 0 : 1;
+
+      // Posodobitev žic in elektronov
+      setWireState("wireA", inA === 1);
+      setWireState("wireB", inB === 1);
+      setWireState("wireN", inA === 1);
+      setWireState("wireOut", out === 1);
+
+      // Vozlišča A, B, N
+      updateNode("circleA", "textA", inA);
+      updateNode("circleB", "textB", inB);
+      updateNode("circleN", "textN", inA);
+
+      // Žarnica na izhodu
+      const bulbCircle = document.getElementById("bulb-circle");
+      const bulbText = document.getElementById("bulb-text");
+      bulbText.textContent = out;
+      if (out === 1) {
+        bulbCircle.setAttribute("fill", "#facc15");
+        bulbCircle.setAttribute("stroke", "#fef08a");
+        bulbCircle.style.filter = "drop-shadow(0 0 18px #facc15)";
+        bulbText.setAttribute("fill", "#0f172a");
+      } else {
+        bulbCircle.setAttribute("fill", "#1e293b");
+        bulbCircle.setAttribute("stroke", "#64748b");
+        bulbCircle.style.filter = "none";
+        bulbText.setAttribute("fill", "#ffffff");
+      }
+
+      // Formula pod simulatorjem
+      const formulaEl = document.getElementById("sim-formula");
+      if (isNot) {
+        formulaEl.textContent = `NOT ${inA} = ${out}`;
+      } else {
+        formulaEl.textContent = `${inA} ${simGate} ${inB} = ${out}`;
+      }
+    }
+
+    function setWireState(prefix, isOn) {
+      document.getElementById(prefix + "-base").classList.toggle("active", isOn);
+      document.getElementById(prefix + "-el").classList.toggle("active", isOn);
+    }
+
+    function updateNode(circleId, textId, val) {
+      const c = document.getElementById(circleId);
+      document.getElementById(textId).textContent = val;
+      c.setAttribute("fill", val ? "#16a34a" : "#1e293b");
+      c.setAttribute("stroke", val ? "#86efac" : "#94a3b8");
+    }
+
     render();
+    renderSimulator();
   </script>
 </body>
 </html>
